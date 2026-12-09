@@ -28,6 +28,9 @@ def main() -> int:
                         help="Processed drug_inventory.csv path")
     parser.add_argument("--lookback-days", type=int, default=30,
                         help="Admission/LOS analysis window anchored at the latest occupancy date")
+    parser.add_argument("--watch", type=float, default=0.70, help="Rule 1 WATCH threshold (what-if)")
+    parser.add_argument("--high", type=float, default=0.85, help="Rule 1 HIGH_PRESSURE threshold (what-if)")
+    parser.add_argument("--min-score", type=int, default=2, help="Rule 3 minimum attention score (1-4)")
     args = parser.parse_args()
 
     if not args.dsn:
@@ -37,7 +40,8 @@ def main() -> int:
         import psycopg
 
         with psycopg.connect(args.dsn) as connection:
-            report = build_dss_report(connection, args.inventory_csv, args.lookback_days)
+            report = build_dss_report(connection, args.inventory_csv, args.lookback_days,
+                                      watch=args.watch, high=args.high, min_score=args.min_score)
         print(json.dumps(report, ensure_ascii=False, indent=2, default=_json_default))
     except (OSError, ValueError, RuntimeError) as exc:
         print(str(exc), file=sys.stderr)
